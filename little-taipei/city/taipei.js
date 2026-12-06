@@ -380,6 +380,11 @@ export const TAIPEI_CITY = {
       {x:-3.1,z:0,r:1.9},{x:3.1,z:0,r:1.9},{x:0,z:-1.2,r:1.3},
       {x:-1.05,z:1.9,r:0.35},{x:1.05,z:1.9,r:0.35}
     ], claim: 2.4, extra: -0.15, labelY: 7.5, face: -90, base: '#d8d2c4' } },
+    // Beimen, west of Main Station. Only the masonry piers block movement.
+    { id: 'north-gate', name: 'North Gate', builder: 'buildNorthGate', at: [-5.375, 1.550], placement: {
+      foot: 3.2, cols: [-1.85, 1.85].flatMap(x => [-0.55, 0.55].map(z => ({x, z, r: 0.77}))),
+      claim: 2.1, extra: -0.04, labelY: 5.7, face: 180, base: '#c9c1ae',
+    } },
     // Walk-in concourse: cols trace the shell walls; all four door gaps open.
     { id: 'main-station', name: 'Taipei Main Station', builder: 'buildMainStation', at: [-4.779, 1.55], placement: { foot: 4.0, cols: [
       {x:-1.9,z:2.5,r:.6},{x:1.9,z:2.5,r:.6},{x:-1.9,z:-2.5,r:.6},{x:1.9,z:-2.5,r:.6},
