@@ -1368,7 +1368,127 @@ function buildAirportTerminal(CTX){
   return g;
 }
 
+// Beimen (Cheng'en Gate). The andesite arch is open through the full depth
+// of the building; the upper gatehouse and its single roof span the passage.
+function buildNorthGate(CTX){
+  const { THREE } = CTX;
+  const gate = CTX.group();
+  const stone = CTX.toon('#9b9589'), archStone = CTX.toon('#b8ad97');
+  const brick = CTX.toon('#ad4839'), cream = CTX.toon('#ded0ae');
+  const inset = CTX.toon('#383b38'), tile = CTX.toon('#4b5657');
+  const ridge = CTX.toon('#844b3b');
+
+  const base = new THREE.Shape();
+  base.moveTo(-2.65, 0);
+  base.lineTo(-1.10, 0);
+  base.absarc(0, 1.02, 1.10, Math.PI, 0, true);
+  base.lineTo(1.10, 0);
+  base.lineTo(2.65, 0);
+  base.lineTo(2.54, 2.55);
+  base.lineTo(-2.54, 2.55);
+  base.closePath();
+  gate.add(CTX.mesh(new THREE.ExtrudeGeometry(base, {
+    depth: 2.25, bevelEnabled: false, curveSegments: 12,
+  }), stone, 0, 0, -1.125));
+
+  // Stagger the andesite courses on the two piers. The stones stop at
+  // the arch surround instead of covering the opening with a solid face.
+  const ashlar = ['#a39e90', '#aaa599', '#959286'].map(color => CTX.toon(color));
+  for(let row = 0; row < 6; row++){
+    const y = 0.21 + row * 0.42;
+    const outer = 2.65 - (y + 0.2) * 0.11 / 2.55;
+    const inner = row < 5 ? 1.34 : 1.0;
+    const split = row % 2 ? 1.83 : 2.14;
+    for(const side of [-1, 1]){
+      for(const [from, to, tone] of [[inner, split, row], [split, outer, row+1]]){
+        for(const face of [-1, 1]){
+          gate.add(CTX.box(to-from-0.025, 0.395, 0.025, ashlar[tone%3],
+            side*(from+to)/2, y, face*1.13));
+        }
+      }
+    }
+  }
+
+  // A ring of cut stones picks out both mouths of the vault.
+  for(let block = 0; block < 11; block++){
+    const a = block * Math.PI / 11 + 0.012, b = (block + 1) * Math.PI / 11 - 0.012;
+    const wedge = new THREE.Shape();
+    wedge.absarc(0, 1.02, 1.31, a, b, false);
+    wedge.absarc(0, 1.02, 1.10, b, a, true);
+    wedge.closePath();
+    const geo = new THREE.ExtrudeGeometry(wedge, {depth: 0.045, bevelEnabled: false, curveSegments: 3});
+    gate.add(CTX.mesh(geo, archStone, 0, 0, 1.125), CTX.mesh(geo, archStone, 0, 0, -1.17));
+  }
+  gate.add(CTX.box(5.16, 0.15, 2.37, archStone, 0, 2.57, 0));
+  gate.add(CTX.box(4.84, 1.28, 2.06, brick, 0, 3.26, 0));
+  for(const side of [-1, 1]){
+    gate.add(CTX.box(4.92, 0.09, 0.12, ridge, 0, 3.84, side*1.02));
+    for(const z of [-0.48, 0.48]){
+      gate.add(CTX.box(0.04, 0.47, 0.20, cream, side*2.43, 3.24, z));
+      gate.add(CTX.box(0.05, 0.37, 0.11, inset, side*2.445, 3.24, z));
+    }
+    for(const x of [-1.26, 1.26]){
+      gate.add(CTX.box(0.53, 0.61, 0.04, cream, x, 3.24, side * 1.04));
+      gate.add(CTX.box(0.39, 0.46, 0.05, inset, x, 3.24, side * 1.06));
+    }
+    for(const [radius, material, z] of [[0.32, cream, 1.045], [0.23, inset, 1.075]]){
+      const window = CTX.cyl(radius, radius, 0.035, material, 0, 3.3, side * z, 20);
+      window.rotation.x = Math.PI / 2;
+      gate.add(window);
+    }
+  }
+
+  // The xieshan roof has four shallow hips below two steeper gable faces.
+  // Splitting the long eaves at their midpoint lets their ends turn up.
+  const eave = [[-2.86,4.06,1.40],[0,3.87,1.40],[2.86,4.06,1.40],
+                [2.86,4.06,-1.40],[0,3.87,-1.40],[-2.86,4.06,-1.40]];
+  const hip = [[-1.86,4.36,0.69],[0,4.32,0.69],[1.86,4.36,0.69],
+               [1.86,4.36,-0.69],[0,4.32,-0.69],[-1.86,4.36,-0.69]];
+  const peak = [[-1.86,4.86,0],[0,4.79,0],[1.86,4.86,0]];
+  const faces = [];
+  for(let i = 0; i < 6; i++){
+    const j = (i + 1) % 6;
+    faces.push(...eave[i], ...eave[j], ...hip[j], ...eave[i], ...hip[j], ...hip[i]);
+  }
+  for(let i = 0; i < 2; i++){
+    faces.push(...hip[i], ...hip[i+1], ...peak[i+1], ...hip[i], ...peak[i+1], ...peak[i]);
+    faces.push(...hip[5-i], ...peak[i], ...peak[i+1], ...hip[5-i], ...peak[i+1], ...hip[4-i]);
+  }
+  const roof = new THREE.BufferGeometry();
+  roof.setAttribute('position', new THREE.Float32BufferAttribute(faces, 3));
+  roof.computeVertexNormals();
+  gate.add(CTX.mesh(roof, tile));
+  // Parallel tile caps follow each pitch on the central part of the roof.
+  const cap = CTX.toon('#626c69');
+  for(let col = -6; col <= 6; col++){
+    const x = col * 0.265;
+    const fraction = Math.abs(x) / 1.86;
+    const breakY = 4.32 + 0.04*fraction;
+    for(const side of [-1, 1]){
+      const points = [[side*1.40,3.87+0.19*Math.abs(x)/2.86], [side*0.69,breakY], [0,4.79+0.07*fraction]];
+      for(let i = 0; i < 2; i++){
+        const [z1,y1] = points[i], [z2,y2] = points[i+1];
+        const rib = CTX.box(0.035, 0.035, Math.hypot(y2-y1,z2-z1), cap, x, (y1+y2)/2+0.02, (z1+z2)/2);
+        rib.rotation.x = -Math.atan((y2-y1)/(z2-z1));
+        gate.add(rib);
+      }
+    }
+  }
+  const ends = new THREE.BufferGeometry();
+  ends.setAttribute('position', new THREE.Float32BufferAttribute([...hip[2],...hip[3],...peak[2], ...hip[5],...hip[0],...peak[0]], 3));
+  ends.computeVertexNormals();
+  gate.add(CTX.mesh(ends, cream));
+  gate.add(CTX.box(3.75, 0.12, 0.14, ridge, 0, 4.86, 0));
+  for(const side of [-1, 1]){
+    const tip = CTX.box(0.48, 0.12, 0.14, ridge, side * 2.07, 4.99, 0);
+    tip.rotation.z = side * 0.55;
+    gate.add(tip);
+  }
+  return gate;
+}
+
 export {
+  buildNorthGate,
   buildAirportTerminal,
   buildTaipei101,
   buildTaipeiDome,
